@@ -1,6 +1,8 @@
 // Vercel serverless function: GET /api/news
 const QUERY = '("Ministry of Finance" OR "Finance Ministry" OR "Finance Minister" OR "Yassine Jaber") Lebanon (tax OR VAT OR budget OR decision OR deadline OR revenue OR customs OR announces OR circular) when:30d';
-const BLOCK = /\b(strike|strikes|killed|kill|wound|wounded|attack|bomb|bombing|israel|israeli|hezbollah|war|army|militar)/i;
+const BLOCK = /\b(strike|strikes|killed|kill|wound|wounded|attack|bomb|bombing|israel|israeli|hezbollah|war|army|militar|NIS|border towns)\b/i;
+const BLOCK_SOURCES = /(jerusalem post|times of israel|ynet|haaretz|israel|britannica|wikipedia|investopedia)/i;
+const MUST = /(leban|beirut|jaber|finance ministry|ministry of finance|\bvat\b|\btax|budget|customs|\bimf\b|world bank|eurobond|revenue|fiscal)/i;
 
 const decode = s => s
   .replace(/<!\[CDATA\[|\]\]>/g, '')
@@ -18,7 +20,7 @@ module.exports = async (req, res) => {
       let title = get('title');
       if (source && title.endsWith(' - ' + source)) title = title.slice(0, -(source.length + 3));
       return { title, link: get('link'), date: get('pubDate'), source };
-    }).filter(i => i.title && i.link && !BLOCK.test(i.title));
+    }).filter(i => i.title && i.link && MUST.test(i.title) && !BLOCK.test(i.title) && !BLOCK_SOURCES.test(i.source || ''));
     res.setHeader('Cache-Control', 's-maxage=21600, stale-while-revalidate=86400');
     res.status(200).json({ updated: new Date().toISOString(), items: items.slice(0, 5) });
   } catch (e) {
